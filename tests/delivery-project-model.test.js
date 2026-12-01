@@ -11,7 +11,7 @@ test('delivery projects use a separate collection from public portfolio projects
   );
 });
 
-test('delivery projects accept the supported lifecycle and valid delivery fields', () => {
+test('delivery projects accept the supported lifecycle and valid delivery fields', async () => {
   const project = new DeliveryProject({
     name: 'Bridge construction',
     status: 'IN_PROGRESS',
@@ -32,19 +32,19 @@ test('delivery projects accept the supported lifecycle and valid delivery fields
     }]
   });
 
-  assert.equal(project.validateSync(), undefined);
+  await assert.doesNotReject(project.validate());
   assert.equal(project.milestones[0].completedAt, null);
 });
 
-test('delivery projects reject invalid status, missing name, and out-of-range progress', () => {
+test('delivery projects reject invalid status, missing name, and out-of-range progress', async () => {
   const project = new DeliveryProject({
     status: 'PUBLISHED',
     progress: 101
   });
-  const error = project.validateSync();
-
-  assert.ok(error);
-  assert.ok(error.errors.name);
-  assert.ok(error.errors.status);
-  assert.ok(error.errors.progress);
+  await assert.rejects(project.validate(), error => {
+    assert.ok(error.errors.name);
+    assert.ok(error.errors.status);
+    assert.ok(error.errors.progress);
+    return true;
+  });
 });

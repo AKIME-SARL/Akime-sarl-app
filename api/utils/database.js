@@ -1,4 +1,6 @@
 const mongoose = require('mongoose');
+const { assertMongoUriHasHost } = require('./securityConfig');
+const { createSafeMongoConnectionError } = require('./mongoError');
 
 class DatabaseConnection {
   constructor() {
@@ -16,6 +18,7 @@ class DatabaseConnection {
     if (typeof uri !== 'string' || uri.trim() === '') {
       throw new Error('MONGODB_URI is not configured. Set it in the process environment or .env file.');
     }
+    assertMongoUriHasHost(uri);
 
     const defaultOptions = {
       serverSelectionTimeoutMS: 10000, // 10 second timeout
@@ -45,6 +48,11 @@ class DatabaseConnection {
         return;
         
       } catch (error) {
+        const safeError = createSafeMongoConnectionError();
+        if (/^(Mongo|Mongoose)[A-Za-z]+Error$/.test(error?.name || '')) {
+          safeError.name = error.name;
+        }
+        error = safeError;
         console.error(`❌ MongoDB connection attempt ${this.connectionAttempts} failed:`, error.message);
         
         if (error.name === 'MongoServerSelectionError') {
@@ -82,6 +90,7 @@ class DatabaseConnection {
     });
 
     mongoose.connection.on('error', (err) => {
+      err = createSafeMongoConnectionError();
       console.error('❌ Mongoose connection error:', err.message);
       this.isConnected = false;
     });
@@ -105,6 +114,7 @@ class DatabaseConnection {
         console.log('👋 MongoDB connection closed');
         this.isConnected = false;
       } catch (error) {
+        error = createSafeMongoConnectionError();
         console.error('❌ Error closing MongoDB connection:', error.message);
       }
     }
@@ -121,6 +131,7 @@ class DatabaseConnection {
       console.log('🏓 Database ping successful');
       return true;
     } catch (error) {
+      error = createSafeMongoConnectionError();
       console.error('❌ Database ping failed:', error.message);
       return false;
     }

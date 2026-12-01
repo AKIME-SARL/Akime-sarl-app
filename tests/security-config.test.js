@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   assertAdminPathMode,
+  assertMongoUriHasHost,
   assertMongoTlsEnabled,
   getAdminLoginUrl,
   isPrivateAdminHost
@@ -9,6 +10,12 @@ const {
 
 test('production accepts MongoDB SRV URIs with default TLS', () => {
   assert.doesNotThrow(() => assertMongoTlsEnabled('mongodb+srv://db.example.test/akime'));
+});
+
+test('MongoDB URIs must include a valid host before reaching the driver', () => {
+  assert.doesNotThrow(() => assertMongoUriHasHost('mongodb://user:password@db.example.test/akime'));
+  assert.throws(() => assertMongoUriHasHost('mongodb://admin:s3cret'), /valid MongoDB connection URI/);
+  assert.throws(() => assertMongoUriHasHost('mongodb://user:password@'), /valid MongoDB connection URI/);
 });
 
 test('production accepts standard MongoDB URIs only with explicit TLS', () => {
