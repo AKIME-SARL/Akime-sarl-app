@@ -146,7 +146,7 @@ async function createAdminUser() {
   } catch (error) {
     console.error('❌ Error creating admin user:', error.message);
     
-    if (error.code === 11000) {
+    if (error.code === 11000 && error.keyPattern && error.keyPattern.email) {
       console.error('   This email is already registered');
     }
     
