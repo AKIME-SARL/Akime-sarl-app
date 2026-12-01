@@ -6,6 +6,8 @@ on:
       - main
       - develop
   pull_request:
+  schedule:
+    - cron: '30 3 * * 1-5'
   workflow_dispatch:
 
 permissions:

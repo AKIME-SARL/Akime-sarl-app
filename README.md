@@ -66,7 +66,7 @@ npm start
 ## Intégration continue gratuite
 
 GitHub Actions exécute les vérifications sur les pushes vers `main` et `develop`,
-les pull requests, ainsi que sur lancement manuel. Le workflow installe les
+les pull requests, ainsi que sur lancement manuel et chaque jour ouvré. Le workflow installe les
 dépendances verrouillées, vérifie la syntaxe de tous les fichiers JavaScript,
 lance les tests unitaires sur Node.js 22 et 24 et vérifie les dépendances
 contre les avis de sécurité npm avec des runners GitHub-hosted.
@@ -82,17 +82,20 @@ tests réels qui nécessitent MongoDB ou des identifiants ne sont donc pas lanc�
 dans ce workflow sans service de test dédié.
 
 Le workflow `Secret scan` existant utilise également un runner GitHub-hosted et
-compte dans la même allocation du forfait.
+compte dans la même allocation du forfait. Le workflow `CodeQL` analyse le code
+JavaScript à chaque pull request et chaque semaine. `Dependency review` bloque
+une pull request qui introduit une dépendance avec une vulnérabilité haute ou
+critique.
 
 ## Mises à jour de dépendances vulnérables
 
-Dependabot vérifie chaque semaine les dépendances npm (`package.json` et
+Dependabot vérifie quotidiennement les dépendances npm (`package.json` et
 `package-lock.json`) et les versions de GitHub Actions. Il ouvre des pull
 requests de mise à jour; les mises à jour npm mineures et correctives sont
 regroupées pour limiter le nombre de pull requests. Chaque pull request passe
-par les tests CI. Les changements restent à examiner et à fusionner par un
-mainteneur; les dépendances ne sont pas mises à jour silencieusement en
-production.
+par les tests CI. Les mises à jour mineures et correctives de Dependabot sont
+mises en auto-merge uniquement une fois toutes les protections de branche
+satisfaites. Les mises à jour majeures restent à examiner par un mainteneur.
 
 Pour que GitHub ouvre également des pull requests dédiées lorsqu'une
 vulnérabilité connue est détectée, un administrateur doit activer la **Dependency
@@ -105,6 +108,13 @@ Dependabot est un service GitHub et ne requiert pas de runner ou de workflow CI
 supplémentaire pour vérifier les mises à jour. Toutefois, les pull requests
 Dependabot déclenchent le workflow CI GitHub-hosted existant et utilisent les
 minutes Actions incluses au forfait du dépôt privé.
+
+L'auto-merge exige que **Allow auto-merge** soit activé dans
+**Settings → General → Pull Requests**, et que les protections de `main` et
+`develop` exigent les contrôles CI. Une mise à jour majeure, une vulnérabilité
+sans correctif disponible, une fuite de secret ou une faiblesse de conception ne
+peuvent pas être corrigées de façon fiable par une automatisation : les
+workflows les signalent pour revue et correction ciblée.
 
 ## Accès admin
 
