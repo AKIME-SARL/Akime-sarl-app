@@ -1,6 +1,6 @@
 const { isIP } = require('node:net');
 
-function assertMongoTlsEnabled(uri) {
+function assertMongoUriHasHost(uri) {
   const match = typeof uri === 'string' &&
     /^(mongodb(?:\+srv)?:\/\/)([^/?#]+)(\/[^?#]*)?(\?[^#]*)?$/i.exec(uri);
   if (!match || /\s/.test(uri)) {
@@ -18,11 +18,18 @@ function assertMongoTlsEnabled(uri) {
 
   try {
     for (const host of hosts) {
-      new URL(`${scheme}${credentials}${host}${pathname}${query}`);
+      const parsedHost = new URL(`${scheme}${credentials}${host}${pathname}${query}`);
+      if (!parsedHost.hostname) throw new Error('MongoDB URI has no host');
     }
   } catch {
     throw new Error('MONGODB_URI must be a valid MongoDB connection URI');
   }
+
+  return { scheme, credentials, hosts, pathname, query };
+}
+
+function assertMongoTlsEnabled(uri) {
+  const { scheme, credentials, hosts, pathname, query } = assertMongoUriHasHost(uri);
 
   const parsedUri = new URL(`${scheme}${credentials}${hosts[0]}${pathname}${query}`);
   const tlsOption = parsedUri.searchParams.has('tls')
@@ -101,6 +108,7 @@ function isPrivateAdminHost(host) {
 }
 
 module.exports = {
+  assertMongoUriHasHost,
   assertMongoTlsEnabled,
   assertAdminPathMode,
   getAdminLoginUrl,

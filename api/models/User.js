@@ -124,7 +124,7 @@ UserSchema.virtual('isLocked').get(function() {
 });
 
 // Pre-save middleware to validate admin email restrictions
-UserSchema.pre('save', async function(next) {
+UserSchema.pre('save', async function() {
   const allowedAdminEmails = getAllowedAdminEmails();
   const emailLower = this.email.toLowerCase();
   
@@ -141,34 +141,28 @@ UserSchema.pre('save', async function(next) {
     this.role = 'customer';
   }
   
-  next();
 });
 
 // Pre-save middleware to validate and hash password
-UserSchema.pre('save', async function(next) {
-  if (!this.isModified('password') || !this.password) return next();
-  
-  try {
-    // Validate password before hashing
-    if (this.password.length < 8) {
-      const error = new Error('Password must be at least 8 characters');
-      error.name = 'ValidationError';
-      return next(error);
-    }
-    
-    const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-    if (!strongPasswordRegex.test(this.password)) {
-      const error = new Error('Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character');
-      error.name = 'ValidationError';
-      return next(error);
-    }
-    
-    const salt = await bcrypt.genSalt(12);
-    this.password = await bcrypt.hash(this.password, salt);
-    next();
-  } catch (error) {
-    next(error);
+UserSchema.pre('save', async function() {
+  if (!this.isModified('password') || !this.password) return;
+
+  // Validate password before hashing
+  if (this.password.length < 8) {
+    const error = new Error('Password must be at least 8 characters');
+    error.name = 'ValidationError';
+    throw error;
   }
+
+  const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+  if (!strongPasswordRegex.test(this.password)) {
+    const error = new Error('Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character');
+    error.name = 'ValidationError';
+    throw error;
+  }
+
+  const salt = await bcrypt.genSalt(12);
+  this.password = await bcrypt.hash(this.password, salt);
 });
 
 // Instance method to compare password
