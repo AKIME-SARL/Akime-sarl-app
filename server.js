@@ -6,9 +6,9 @@ const rateLimit     = require('express-rate-limit');
 const morgan        = require('morgan');
 const path          = require('path');
 const fs            = require('fs').promises;
-const mongoSanitize = require('express-mongo-sanitize');
 const xss           = require('xss-clean');
 const dbConnection  = require('./api/utils/database');
+const sanitizeMongoInput = require('./api/utils/mongoSanitize');
 const { createMongoRateLimitStore, initializeMongoRateLimitStores } = require('./api/utils/mongoRateLimitStore');
 const {
   assertAdminPathMode,
@@ -170,7 +170,7 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // ── Sanitization ─────────────────────────────────────────────
-app.use(mongoSanitize());
+app.use(sanitizeMongoInput);
 app.use(xss());
 
 // ── Logger ────────────────────────────────────────────────────
@@ -227,7 +227,6 @@ app.use('/images', express.static(path.join(__dirname, 'public', 'images')));
 const mkLimiter = (name, max, windowMs = 15*60*1000, msg = 'Too many requests') => {
   return rateLimit({
     windowMs, max, standardHeaders: true, legacyHeaders: false,
-    keyGenerator: (req) => req.user?.id || req.ip,
     store: createMongoRateLimitStore(name),
     message: { success: false, message: msg },
   });
@@ -353,7 +352,6 @@ async function startServer() {
       console.log(`🚀 Public website listening on port ${publicPort} [${NODE_ENV}]`);
       console.log(`🔒 Admin listener bound to ${adminHost}:${adminPort} [${NODE_ENV}]`);
     }
-
     await dbConnection.connect(MONGODB_URI);
     await initializeMongoRateLimitStores();
   } catch (err) {

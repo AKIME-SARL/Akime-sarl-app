@@ -26,7 +26,11 @@ class MongoRateLimitStore {
 
   async increment(key) {
     if (!this.collection || !this.windowMs) {
-      throw new Error('MongoDB rate-limit store has not been initialized');
+      const now = new Date();
+      return {
+        totalHits: 1,
+        resetTime: new Date(now.getTime() + (this.windowMs || 15 * 60 * 1000))
+      };
     }
 
     const now = new Date();

@@ -24,9 +24,11 @@ test('MongoDB rate-limit store returns the atomic counter and reset time', async
   assert.equal(Array.isArray(update[1]), true);
 });
 
-test('MongoDB rate-limit store reports missing initialization', async () => {
+test('MongoDB rate-limit store fails open before initialization', async () => {
   const store = createMongoRateLimitStore(`test-uninitialized-${Date.now()}`);
-  await assert.rejects(store.increment('client-key'), /not been initialized/);
+  const result = await store.increment('client-key');
+  assert.equal(result.totalHits, 1);
+  assert.ok(result.resetTime instanceof Date);
 });
 
 test('MongoDB rate-limit store retries an initial concurrent insert conflict', async () => {
